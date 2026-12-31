@@ -15,31 +15,54 @@
 <input id="title" placeholder="Unga doubt?">
 <button onclick="addPost()">Post</button>
 <ul id="list"></ul>
-
 <script>
 const API = 'http://localhost:8080/posts';
+
+function make(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
 
 async function load() {
   const posts = await (await fetch(API)).json();
   const list = document.getElementById('list');
   list.innerHTML = '';
-  posts.forEach(p => {
-    const li = document.createElement('li');
-    li.textContent = p.title;
+  for (const p of posts) {
+    const li = make('li', '');
+    li.appendChild(make('b', p.title));
+
+    const replies = await (await fetch(`${API}/${p.id}/replies`)).json();
+    replies.forEach(r => li.appendChild(make('p', '↳ ' + r.message)));
+
+    const box = make('input', '');
+    box.placeholder = 'Reply pannunga';
+    const btn = make('button', 'Reply');
+    btn.onclick = () => addReply(p.id, box.value);
+
+    li.append(make('br', ''), box, ' ', btn);
     list.appendChild(li);
+  }
+}
+
+async function send(url, data) {
+  await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
   });
+  load();
 }
 
 async function addPost() {
-  const title = document.getElementById('title').value;
-  if (!title) return;
-  await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title })
-  });
-  document.getElementById('title').value = '';
-  load();
+  const box = document.getElementById('title');
+  if (!box.value) return;
+  await send(API, { title: box.value });
+  box.value = '';
+}
+
+function addReply(id, message) {
+  if (message) send(`${API}/${id}/replies`, { message });
 }
 
 load();
