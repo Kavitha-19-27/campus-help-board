@@ -1,0 +1,33 @@
+<h1>Campus Help Board</h1>
+<input id="title" placeholder="Unga doubt?">
+<button onclick="addPost()">Post</button>
+<ul id="list"></ul>
+
+<script>
+const API = 'http://localhost:8080/posts';
+
+async function load() {
+  const posts = await (await fetch(API)).json();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  posts.forEach(p => {
+    const li = document.createElement('li');
+    li.textContent = p.title;
+    list.appendChild(li);
+  });
+}
+
+async function addPost() {
+  const title = document.getElementById('title').value;
+  if (!title) return;
+  await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title })
+  });
+  document.getElementById('title').value = '';
+  load();
+}
+
+load();
+</script>
