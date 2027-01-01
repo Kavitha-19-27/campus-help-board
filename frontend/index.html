@@ -1,15 +1,28 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 600px;
-         margin: 40px auto; padding: 0 16px; background: #f4f6fb; color: #222; }
-  h1 { color: #3949ab; text-align: center; }
-  input { width: 70%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; }
-  button { padding: 12px 20px; border: 0; border-radius: 8px;
-           background: #3949ab; color: white; cursor: pointer; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 0 16px 40px;
+         min-height: 100vh; background: linear-gradient(135deg, #667eea, #764ba2); }
+  body > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+  h1 { color: white; text-align: center; font-size: 2.4rem;
+       padding-top: 32px; margin-bottom: 24px; }
+  h1::before { content: "🎓 "; }
+  #title { display: block; width: 100%; }
+  #title + button { display: block; width: 100%; margin-top: 10px; }
+  input { padding: 12px 16px; border: 1px solid #ddd; border-radius: 10px;
+          font-size: 1rem; outline: none; }
+  input:focus { border-color: #667eea; box-shadow: 0 0 0 3px #667eea55; }
+  button { padding: 12px 20px; border: 0; border-radius: 10px; cursor: pointer;
+           background: #222b5f; color: white; font-weight: 600; }
+  button:hover { background: #3949ab; transform: translateY(-1px); }
   ul { list-style: none; padding: 0; }
-  li { background: white; padding: 14px; margin-top: 10px;
-       border-radius: 8px; box-shadow: 0 1px 4px #0002; }
+  li { background: white; padding: 20px; margin-top: 18px;
+       border-radius: 16px; box-shadow: 0 8px 24px #0003; }
+  li b { display: block; font-size: 1.2rem; color: #222b5f; }
+  li p { background: #f1f3ff; padding: 10px 14px; margin: 10px 0 0;
+         border-left: 4px solid #667eea; border-radius: 8px; }
+  li input { width: 70%; }
 </style>
 <h1>Campus Help Board</h1>
 <input id="title" placeholder="Unga doubt?">
@@ -41,6 +54,13 @@ async function load() {
     btn.onclick = () => addReply(p.id, box.value);
 
     li.append(make('br', ''), box, ' ', btn);
+        const del = make('button', 'Delete');
+    del.onclick = async () => {
+      if (!confirm('Delete pannava?')) return;
+      await fetch(`${API}/${p.id}`, { method: 'DELETE' });
+      load();
+    };
+    li.append(' ', del);
     list.appendChild(li);
   }
 }
