@@ -1,88 +1,84 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  * { box-sizing: border-box; }
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 0 16px 40px;
-         min-height: 100vh; background: linear-gradient(135deg, #667eea, #764ba2); }
-  body > * { max-width: 640px; margin-left: auto; margin-right: auto; }
-  h1 { color: white; text-align: center; font-size: 2.4rem;
-       padding-top: 32px; margin-bottom: 24px; }
-  h1::before { content: "🎓 "; }
-  #title { display: block; width: 100%; }
-  #title + button { display: block; width: 100%; margin-top: 10px; }
-  input { padding: 12px 16px; border: 1px solid #ddd; border-radius: 10px;
-          font-size: 1rem; outline: none; }
-  input:focus { border-color: #667eea; box-shadow: 0 0 0 3px #667eea55; }
-  button { padding: 12px 20px; border: 0; border-radius: 10px; cursor: pointer;
-           background: #222b5f; color: white; font-weight: 600; }
-  button:hover { background: #3949ab; transform: translateY(-1px); }
-  ul { list-style: none; padding: 0; }
-  li { background: white; padding: 20px; margin-top: 18px;
-       border-radius: 16px; box-shadow: 0 8px 24px #0003; }
-  li b { display: block; font-size: 1.2rem; color: #222b5f; }
-  li p { background: #f1f3ff; padding: 10px 14px; margin: 10px 0 0;
-         border-left: 4px solid #667eea; border-radius: 8px; }
-  li input { width: 70%; }
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px 16px; min-height: 100vh;
+         background: linear-gradient(135deg, #667eea, #764ba2); }
+  main { max-width: 640px; margin: auto; }
+  h1 { color: white; text-align: center; }
+  input, select, button { padding: 11px 14px; border-radius: 10px; border: 1px solid #ddd; margin: 4px 2px; }
+  button { background: #222b5f; color: white; border: 0; cursor: pointer; }
+  #title, #search { width: 100%; box-sizing: border-box; }
+  .card { background: white; padding: 18px; margin-top: 16px; border-radius: 16px; box-shadow: 0 8px 24px #0003; }
+  .card p { background: #f1f3ff; padding: 10px; border-radius: 8px; }
+  .tag { font-size: .8rem; color: #667eea; font-weight: 700; }
 </style>
-<h1>Campus Help Board</h1>
-<input id="title" placeholder="Unga doubt?">
-<button onclick="addPost()">Post</button>
-<ul id="list"></ul>
+
+<main>
+  <h1>🎓 Campus Help Board</h1>
+  <input id="title" placeholder="Unga doubt illa book request?">
+  <select id="type"><option>Doubt</option><option>Books</option></select>
+  <button onclick="addPost()">Post</button>
+  <input id="search" placeholder="🔍 Search" oninput="show()">
+  <div id="list"></div>
+</main>
+
 <script>
 const API = 'http://localhost:8080/posts';
+let posts = [];
+const $ = id => document.getElementById(id);
 
-function make(tag, text) {
+function make(tag, text, cls = '') {
   const el = document.createElement(tag);
   el.textContent = text;
+  el.className = cls;
   return el;
 }
 
-async function load() {
-  const posts = await (await fetch(API)).json();
-  const list = document.getElementById('list');
-  list.innerHTML = '';
-  for (const p of posts) {
-    const li = make('li', '');
-    li.appendChild(make('b', p.title));
+async function send(url, method, data) {
+  await fetch(url, { method, headers: { 'Content-Type': 'application/json' },
+                     body: data && JSON.stringify(data) });
+  await load();
+}
 
-    const replies = await (await fetch(`${API}/${p.id}/replies`)).json();
-    replies.forEach(r => li.appendChild(make('p', '↳ ' + r.message)));
+async function load() {
+  const all = await (await fetch(API)).json();
+  for (const p of all) p.replies = await (await fetch(`${API}/${p.id}/replies`)).json();
+  posts = all.reverse();
+  show();
+}
+
+function show() {
+  const q = $('search').value.toLowerCase();
+  const cards = posts.filter(p => p.title.toLowerCase().includes(q)).map(p => {
+    const card = make('div', '', 'card');
+    card.append(make('div', (p.type || 'Doubt') + (p.solved ? ' ✅ Solved' : ''), 'tag'),
+                make('h3', p.title));
+    p.replies.forEach(r => card.append(make('p', '↳ ' + r.message)));
 
     const box = make('input', '');
     box.placeholder = 'Reply pannunga';
-    const btn = make('button', 'Reply');
-    btn.onclick = () => addReply(p.id, box.value);
+    const reply = make('button', 'Reply');
+    reply.onclick = () => box.value && send(`${API}/${p.id}/replies`, 'POST', { message: box.value });
+    card.append(box, reply);
 
-    li.append(make('br', ''), box, ' ', btn);
-        const del = make('button', 'Delete');
-    del.onclick = async () => {
-      if (!confirm('Delete pannava?')) return;
-      await fetch(`${API}/${p.id}`, { method: 'DELETE' });
-      load();
-    };
-    li.append(' ', del);
-    list.appendChild(li);
-  }
-}
-
-async function send(url, data) {
-  await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
+    if (!p.solved) {
+      const done = make('button', 'Solved');
+      done.onclick = () => send(`${API}/${p.id}/solved`, 'PUT');
+      card.append(done);
+    }
+    const del = make('button', 'Delete');
+    del.onclick = () => confirm('Delete pannava?') && send(`${API}/${p.id}`, 'DELETE');
+    card.append(del);
+    return card;
   });
-  load();
+  $('list').replaceChildren(...cards);
 }
 
 async function addPost() {
-  const box = document.getElementById('title');
-  if (!box.value) return;
-  await send(API, { title: box.value });
-  box.value = '';
-}
-
-function addReply(id, message) {
-  if (message) send(`${API}/${id}/replies`, { message });
+  const title = $('title').value;
+  if (!title) return;
+  await send(API, 'POST', { title, type: $('type').value });
+  $('title').value = '';
 }
 
 load();

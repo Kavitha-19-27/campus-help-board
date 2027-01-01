@@ -25,4 +25,10 @@ public class PostController {
         replies.deleteAll(replies.findByPostId(id));
         repo.deleteById(id);
     }
+        @PutMapping("/{id}/solved")
+    public Post solve(@PathVariable Long id) {
+        Post post = repo.findById(id).orElseThrow();
+        post.solved = true;
+        return repo.save(post);
+    }
 }
